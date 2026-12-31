@@ -1,4 +1,4 @@
-so yeah#what is specifically wrong in my resume?
+# what is specifically wrong in my resume?
 
 import re
 from typing import List, Dict, Any, Optional
@@ -25,7 +25,7 @@ def analyze_issues(
     summary      = (parsed_resume.get('professional_summary') or '').strip()  # Handle None to prevent string concatenation errors
 
     #Build a combined experience text for regex-based checks that still need text
-    experience_text = '\n'.join(e.get('description', '') for e in exp_entries).strip()
+    experience_text = '\n'.join((e.get('description') or '') for e in exp_entries).strip()
 
 
     #1. missig project section
@@ -223,7 +223,7 @@ def analyze_issues(
     description_lines = [
         line.strip()
         for exp in exp_entries
-        for line in exp.get('description', '').split('\n')
+        for line in (exp.get('description') or '').split('\n')
         if line.strip()
     ]
 

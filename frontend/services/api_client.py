@@ -1,3 +1,4 @@
+import os
 from typing import Any, Dict, List
 
 import requests
@@ -8,9 +9,12 @@ DEFAULT_BACKEND_URL = "http://localhost:8000"
 
 
 def _backend_url() -> str:
+    env_url = os.getenv("BACKEND_URL", "").strip()
+    if env_url:
+        return env_url.rstrip("/")
     try:
-        return st.secrets["backend"]["url"]
-    except (KeyError, FileNotFoundError):
+        return str(st.secrets["backend"]["url"]).rstrip("/")
+    except Exception:
         return DEFAULT_BACKEND_URL
 
 
@@ -30,7 +34,11 @@ def analyze_resume(
     job_description: str = "",
 ) -> Dict[str, Any]:
     files = {
-        "resume": (resume_file.name, resume_file.getvalue(), resume_file.type),
+        "resume": (
+            resume_file.name,
+            resume_file.getvalue(),
+            resume_file.type or "application/octet-stream",
+        ),
     }
     data = {"job_description": job_description}
     response = requests.post(

@@ -160,7 +160,7 @@ def _generate_strengths(
         strengths.append("Education section is present")
     if parsed_resume.get('skills'):
         strengths.append("Clear Skills section with listed technologies")
-    if parsed_resume.get('professional_summary', '').strip():
+    if (parsed_resume.get('professional_summary') or '').strip():
         strengths.append("Professional Summary provides a quick overview")
 
     if len(skills) >= 8:

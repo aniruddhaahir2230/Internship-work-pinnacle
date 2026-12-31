@@ -1,19 +1,22 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.core.config import(
-    ALLOWED_ORIGINS, 
-    APP_DESCRIPTION, 
-    APP_TITLE, 
-    APP_VERSION, 
-    SPACY_MODEL_PRIMARY, 
-    SPACY_MODEL_SECONDARY, SENTENCE_TRANSFORMER_MODEL
+from backend.core.config import (
+    ALLOWED_ORIGINS,
+    APP_DESCRIPTION,
+    APP_TITLE,
+    APP_VERSION,
+    SPACY_MODEL_PRIMARY,
+    SPACY_MODEL_SECONDARY,
+    SENTENCE_TRANSFORMER_MODEL,
 )
 from backend.api.routes import router
 
-logger=logging.getLogger('ats_resume_scorer')
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('ats_resume_scorer')
 
 @asynccontextmanager
 async def lifespan(app:FastAPI):
@@ -64,7 +67,7 @@ app.include_router(router)
 async def root():
     return {
         'name':      'ATS Resume Analyzer API',
-        'version':   '2.0.0',
+        'version':   APP_VERSION,
         'endpoints': {
             'POST   /api/v1/analyze-resume': 'Analyze a resume',
             'GET    /api/v1/history':        'Get user history',
@@ -79,6 +82,6 @@ if __name__=='__main__':
     uvicorn.run(
         'backend.main:app',
         host    = '0.0.0.0',
-        port    = 8000,
-        reload  = True,    # Auto-restart on code changes (dev only)
+        port    = int(os.getenv('PORT', 8000)),
+        reload  = os.getenv('RELOAD', 'false').lower() == 'true',
     )

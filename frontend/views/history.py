@@ -40,7 +40,7 @@ def render() -> None:
 
     for idx, entry in enumerate(history):
         filename = entry.get("filename", "resume")
-        ats_score = float(entry.get("ats_score", 0))
+        ats_score = float(entry.get("ats_score") or 0)
         created_at = entry.get("created_at", "")
         analysis = entry.get("analysis_result", {}) or {}
 
@@ -51,16 +51,16 @@ def render() -> None:
             c1, c2, c3 = st.columns(3)
             with c1:
                 st.metric("Overall", f"{ats_score:.0f}/100")
-                st.metric("Formatting", f"{component_scores.get('formatting', 0):.0f}/20")
+                st.metric("Formatting", f"{float(component_scores.get('formatting') or 0):.0f}/20")
             with c2:
-                st.metric("Keywords", f"{component_scores.get('keywords', 0):.0f}/25")
-                st.metric("Content", f"{component_scores.get('content', 0):.0f}/25")
+                st.metric("Keywords", f"{float(component_scores.get('keywords') or 0):.0f}/25")
+                st.metric("Content", f"{float(component_scores.get('content') or 0):.0f}/25")
             with c3:
-                st.metric("Skill Validation", f"{component_scores.get('skill_validation', 0):.0f}/15")
-                st.metric("ATS Compatibility", f"{component_scores.get('ats_compatibility', 0):.0f}/15")
+                st.metric("Skill Validation", f"{float(component_scores.get('skill_validation') or 0):.0f}/15")
+                st.metric("ATS Compatibility", f"{float(component_scores.get('ats_compatibility') or 0):.0f}/15")
 
             if jd_comparison:
-                st.markdown(f"**JD Match:** {jd_comparison.get('match_percentage', 0):.0f}%")
+                st.markdown(f"**JD Match:** {float(jd_comparison.get('match_percentage') or 0):.0f}%")
 
             entry_id = entry.get("id")
             if entry_id:

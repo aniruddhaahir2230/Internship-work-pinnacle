@@ -51,7 +51,7 @@ if (
 def load_css():
     try:
         css_path = Path(__file__).parent / 'assets' / 'styles.css'
-        with open(css_path, 'r') as f:
+        with open(css_path, 'r', encoding='utf-8') as f:
             return f'<style>{f.read()}</style>'
     except FileNotFoundError:
         return ''

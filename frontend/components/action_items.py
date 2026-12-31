@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Tuple
 import streamlit as st
 
 
-SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+SEVERITY_RANK = {"critical": 0, "high": 1, "medium": 2, "moderate": 2, "low": 3}
 
 
 def _collect_action_items(analysis: Dict[str, Any]) -> List[Tuple[str, str, str]]:
@@ -33,5 +33,5 @@ def display_action_items(analysis: Dict[str, Any]) -> None:
     st.caption("Concrete steps to improve your score, sorted by urgency.")
 
     for level, source, action in items:
-        icon = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🟢"}.get(level, "🟢")
+        icon = {"critical": "🔴", "high": "🟠", "medium": "🟡", "moderate": "🟡", "low": "🟢"}.get(level, "🟢")
         st.markdown(f"- {icon} **[{source}]** {action}")

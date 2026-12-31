@@ -10,7 +10,7 @@ logger = logging.getLogger('ats_resume_scorer')
 logger.setLevel(logging.INFO)
 
 # Simplified file handler - only basic logs
-file_handler = logging.FileHandler(os.path.join(LOG_DIR, "ats_scorer.log"))
+file_handler = logging.FileHandler(os.path.join(LOG_DIR, "ats_scorer.log"), encoding="utf-8")
 file_handler.setLevel(logging.INFO)
 file_handler.setFormatter(logging.Formatter(
     '%(asctime)s - %(levelname)s - %(message)s'

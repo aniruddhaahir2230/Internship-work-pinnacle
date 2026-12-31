@@ -1,0 +1,46 @@
+# Render Blueprint — deploys both services with:  render deploy
+# or connect the repo in the Render dashboard and it picks this file up.
+services:
+  # ── FastAPI backend ──────────────────────────────────────────────
+  - type: web
+    name: ats-resume-scorer-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter          # models + sentence-transformers need >=512MB; free tier will OOM
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false        # set in dashboard (Project Settings → API)
+      - key: SUPABASE_KEY
+        sync: false        # service_role key
+      - key: SUPABASE_ANON_KEY
+        sync: false        # anon/public key
+      - key: SUPABASE_JWT_SECRET
+        sync: false        # JWT secret (only needed if Supabase issues HS256 tokens)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        # add your Streamlit URL here after first deploy, e.g.:
+        # value: https://ats-resume-scorer-web.onrender.com
+        sync: false
+
+  # ── Streamlit frontend ───────────────────────────────────────────
+  - type: web
+    name: ats-resume-scorer-web
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run frontend/streamlit_app.py --server.port $PORT --server.address 0.0.0.0
+    envVars:
+      - key: BACKEND_URL
+        # set to the backend's onrender.com URL after first deploy, e.g.:
+        # value: https://ats-resume-scorer-api.onrender.com
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: AUTH_REDIRECT_URL
+        # Google OAuth redirect — set to this service's URL after first deploy
+        sync: false

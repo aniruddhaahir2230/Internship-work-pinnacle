@@ -26,7 +26,9 @@ def generate_html_reports(analysis_data: Dict) -> Dict[str, str]:
     overall_score = analysis_data.get('ATS_score', 0) or analysis_data.get('ats_score', 0)
     interpretation = analysis_data.get('interpretation') or ''  
     cs = analysis_data.get('component_scores') or {}
-    if hasattr(cs, '__dict__'):      # handle Pydantic model objects
+    if hasattr(cs, 'model_dump'):
+        cs = cs.model_dump()
+    elif hasattr(cs, '__dict__'):      # handle Pydantic model objects
         cs = cs.__dict__
 
     component_scores = {
@@ -39,6 +41,8 @@ def generate_html_reports(analysis_data: Dict) -> Dict[str, str]:
 
     # Progress-bar percentages (used in Report 1's visual breakdown)
     def pct(score, max_score):
+        if not max_score:
+            return 0
         return min(100, max(0, round(score / max_score * 100)))
 
     component_pct = {

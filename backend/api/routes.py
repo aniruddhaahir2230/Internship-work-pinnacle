@@ -1,15 +1,10 @@
 import logging
-from typing import List, Optional
+from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 
 from backend.api.auth import get_current_user
 from backend.models.schemas import AnalysisResponse, ComponentScores, JDComparison, SkillValidationDetails
-from backend.utils.file_utils import (
-    get_default_grammar_results,
-    get_default_location_results,
-    get_default_skill_validation_results,
-)
 
 logger = logging.getLogger('ats_resume_scorer')
 
@@ -68,8 +63,6 @@ async def analyze_resume(
         logger.error(f'Full analysis pipeline failed: {exc}')
         raise HTTPException(status_code=500, detail=f'Analysis pipeline failed: {exc}')
 
-    from backend.models.schemas import ComponentScores
-
     #Extract jd_comparison details
     jd_comparison_result = None
     if result.get('jd_comparison'):
@@ -107,6 +100,7 @@ async def analyze_resume(
         keyword_match=jd_comparison_result.match_percentage if jd_comparison_result else 0.0,
         missing_keywords=result.get('missing_keywords', []),
         matched_keywords=result.get('matched_keywords', []),
+        strengths=result.get('strengths', []),
         skills=list(result.get('skills', [])[:20]),
         jd_comparison=jd_comparison_result,
         interpretation=result.get('interpretation', '')
@@ -126,8 +120,8 @@ async def health_check(request: Request):
     """Health check — confirms models are loaded and the API is ready."""
     return {
         'status':          'healthy',
-        'nlp_loaded':      request.app.state.nlp is not None,
-        'embedder_loaded': request.app.state.embedder is not None,
+        'nlp_loaded':      getattr(request.app.state, 'nlp', None) is not None,
+        'embedder_loaded': getattr(request.app.state, 'embedder', None) is not None,
     }
 
 @router.get('/history')
@@ -196,7 +190,10 @@ async def generate_history_pdf(
     from fastapi.responses import Response
 
     history = await get_user_history(user_id)
-    analysis_data = next((item["analysis_result"] for item in history if item["id"] == analysis_id), None)
+    analysis_data = next(
+        (item.get("analysis_result") for item in history if item.get("id") == analysis_id),
+        None,
+    )
 
     if not analysis_data:
         raise HTTPException(status_code=404, detail="Analysis not found")

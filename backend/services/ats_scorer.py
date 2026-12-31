@@ -5,7 +5,6 @@ from sentence_transformers import SentenceTransformer
 from typing import Dict, List, Optional, Tuple
 
 from backend.utils.file_utils import log_warning
-from backend.core.config import SENTENCE_TRANSFORMER_MODEL
 from backend.utils.matching import fuzzy_match_keywords
 
 ZIP_CODE_PATTERN = r'\b\d{5}(?:-\d{4})?\b'
@@ -80,9 +79,10 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
         skill_vec  = embedder.encode(skill, convert_to_tensor=False)
         text_vec   = embedder.encode(text,  convert_to_tensor=False)
 
-        similarity = np.dot(skill_vec, text_vec) / (
-            np.linalg.norm(skill_vec) * np.linalg.norm(text_vec)
-        )
+        denom = np.linalg.norm(skill_vec) * np.linalg.norm(text_vec)
+        if denom == 0:
+            return 0.0
+        similarity = np.dot(skill_vec, text_vec) / denom
 
         return float(max(0.0, min(1.0, similarity)))
     except Exception as e:
@@ -118,7 +118,7 @@ def validate_skills_with_projects(
         }
 
     experience_text = ' '.join(
-        f"{e.get('job_title', '')} {e.get('company', '')} {e.get('description', '')}"
+        f"{e.get('job_title') or ''} {e.get('company') or ''} {e.get('description') or ''}"
         for e in experience_entries
         if isinstance(e, dict)
     ).strip()
@@ -132,12 +132,14 @@ def validate_skills_with_projects(
         max_similarity    = 0.0
 
         for project in projects:
-            project_text = f"{project.get('title', '')} {project.get('description', '')}"
+            if not isinstance(project, dict):
+                continue
+            project_text = f"{project.get('title') or ''} {project.get('description') or ''}"
             matched, sim = _skill_matches(skill, project_text, embedder, threshold)
             max_similarity = max(max_similarity, sim)
 
             if matched:
-                matching_projects.append(project.get('title', 'Untitled Project'))
+                matching_projects.append(project.get('title') or 'Untitled Project')
 
         if experience_text:
             matched, sim = _skill_matches(skill, experience_text, embedder, threshold)
@@ -171,7 +173,7 @@ def _calc_formatting_score(parsed_resume: Dict, text: str) -> float:
     exp_entries  = [e for e in parsed_resume.get('experience', []) if isinstance(e, dict)]
     edu_entries  = [e for e in parsed_resume.get('education', [])  if isinstance(e, dict)]
     skills       = parsed_resume.get('skills', [])
-    summary      = parsed_resume.get('professional_summary', '')
+    summary      = (parsed_resume.get('professional_summary') or '').strip()
     proj_entries = [p for p in parsed_resume.get('projects', [])   if isinstance(p, dict)]
 
     if exp_entries and any(e.get('job_title') or e.get('description') for e in exp_entries):
@@ -272,7 +274,7 @@ def _calc_ats_compatibility_score(
     edu_entries  = [e for e in parsed_resume.get('education', [])  if isinstance(e, dict)]
     skills_count = len(parsed_resume.get('skills', []))
 
-    exp_desc_len = sum(len(e.get('description', '')) for e in exp_entries)
+    exp_desc_len = sum(len(e.get('description') or '') for e in exp_entries)
     edu_desc_len = sum(len((e.get('degree') or '') + (e.get('institution') or '')) for e in edu_entries)  # Handle None to prevent string concatenation errors
 
     #deduction03

@@ -87,7 +87,7 @@ def _call_groq(client:Groq, system_prompt:str, user_prompt:str)->str:
         max_tokens=4096
     )
 
-    return response.choices[0].message.content.strip()
+    return (response.choices[0].message.content or '').strip()
 
 def _try_parse_json(text: str) -> dict | None:
 
@@ -104,7 +104,8 @@ def _try_parse_json(text: str) -> dict | None:
         cleaned = cleaned.strip()
 
     try:
-        return json.loads(cleaned)
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
     except json.JSONDecodeError:
         return None
     
@@ -115,7 +116,7 @@ def parse_resume(raw_text: str)->Dict:
     raw_response=_call_groq(client, RESUME_SYSTEM_PROMPT, prompt)
     result=_try_parse_json(raw_response)
 
-    if result is None:
+    if result is not None:
         return _validate_resume_result(result)
     
 
@@ -236,15 +237,12 @@ def _validate_resume_result(result: dict) -> dict:
     for exp in result.get("experience", []):
         if not isinstance(exp, dict):
             continue
-        exp.setdefault("job_title", "")
-        exp.setdefault("company", "")
-        exp.setdefault("start_date", "")
-        exp.setdefault("end_date", "")
-        exp.setdefault("duration_months", 0)
-        exp.setdefault("description", "")
+        for field in ("job_title", "company", "start_date", "end_date", "description"):
+            if exp.get(field) is None:
+                exp[field] = ""
         #Ensure duration_months is an int
         try:
-            exp["duration_months"] = int(exp["duration_months"])
+            exp["duration_months"] = int(float(exp.get("duration_months") or 0))
         except (ValueError, TypeError):
             exp["duration_months"] = 0
 
@@ -252,9 +250,12 @@ def _validate_resume_result(result: dict) -> dict:
     for proj in result.get("projects", []):
         if not isinstance(proj, dict):
             continue
-        proj.setdefault("title", "")
-        proj.setdefault("description", "")
-        proj.setdefault("technologies", [])
+        if proj.get("title") is None:
+            proj["title"] = ""
+        if proj.get("description") is None:
+            proj["description"] = ""
+        if not isinstance(proj.get("technologies"), list):
+            proj["technologies"] = []
 
     return result
 
